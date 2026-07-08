@@ -1,0 +1,298 @@
+{
+  "info": {
+    "name": "Meeting Room Booking API",
+    "description": "FIAP Tech Challenge Fase 1 — sistema de reserva de salas.\n\nOrdem sugerida: 1) Criar usuário, 2) Criar sala, 3) Criar reserva. Os IDs são salvos automaticamente nas variáveis da collection pelos scripts de teste. As datas de reserva (amanhã 10h-11h e 14h-15h) são geradas automaticamente antes de cada request.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "userId", "value": "" },
+    { "key": "roomId", "value": "" },
+    { "key": "bookingId", "value": "" },
+    { "key": "start", "value": "" },
+    { "key": "end", "value": "" },
+    { "key": "start2", "value": "" },
+    { "key": "end2", "value": "" }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "function fmt(d) {",
+          "    const p = n => String(n).padStart(2, '0');",
+          "    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':00:00';",
+          "}",
+          "const amanha = new Date();",
+          "amanha.setDate(amanha.getDate() + 1);",
+          "amanha.setHours(10, 0, 0, 0);",
+          "const fim = new Date(amanha); fim.setHours(11);",
+          "const inicio2 = new Date(amanha); inicio2.setHours(14);",
+          "const fim2 = new Date(amanha); fim2.setHours(15);",
+          "pm.collectionVariables.set('start', fmt(amanha));",
+          "pm.collectionVariables.set('end', fmt(fim));",
+          "pm.collectionVariables.set('start2', fmt(inicio2));",
+          "pm.collectionVariables.set('end2', fmt(fim2));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Usuários",
+      "item": [
+        {
+          "name": "Criar usuário",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('userId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Vinicius\",\n  \"email\": \"vinicius.postman@company.com\",\n  \"role\": \"USER\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar usuários",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/users" }
+        },
+        {
+          "name": "Detalhar usuário",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/users/{{userId}}" }
+        },
+        {
+          "name": "Alterar usuário",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/users/{{userId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Vinicius Admin\",\n  \"email\": \"vinicius.postman@company.com\",\n  \"role\": \"ADMIN\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Excluir usuário (422 se tiver reserva futura)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/users/{{userId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Salas",
+      "item": [
+        {
+          "name": "Criar sala",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('roomId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/rooms",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sala Postman\",\n  \"location\": \"3º andar - Ala Leste\",\n  \"capacity\": 10,\n  \"resources\": [\"PROJECTOR\", \"WHITEBOARD\", \"VIDEO_CONFERENCE\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar salas",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/rooms" }
+        },
+        {
+          "name": "Detalhar sala",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/rooms/{{roomId}}" }
+        },
+        {
+          "name": "Alterar sala",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/rooms/{{roomId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sala Postman Renovada\",\n  \"location\": \"4º andar - Ala Oeste\",\n  \"capacity\": 16,\n  \"resources\": [\"TV\", \"AIR_CONDITIONING\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "Salas disponíveis no período",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rooms/available?start={{start}}&end={{end}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "rooms", "available"],
+              "query": [
+                { "key": "start", "value": "{{start}}" },
+                { "key": "end", "value": "{{end}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Excluir sala (422 se tiver reserva futura)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/rooms/{{roomId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Reservas",
+      "item": [
+        {
+          "name": "Criar reserva",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Status CONFIRMED', () => pm.expect(pm.response.json().status).to.eql('CONFIRMED'));",
+                  "pm.collectionVariables.set('bookingId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": \"{{roomId}}\",\n  \"userId\": \"{{userId}}\",\n  \"start\": \"{{start}}\",\n  \"end\": \"{{end}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Criar reserva conflitante (deve dar 409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict — sala já reservada no período', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": \"{{roomId}}\",\n  \"userId\": \"{{userId}}\",\n  \"start\": \"{{start}}\",\n  \"end\": \"{{end}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar todas as reservas (visão admin)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/bookings" }
+        },
+        {
+          "name": "Listar reservas do usuário",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bookings?userId={{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bookings"],
+              "query": [{ "key": "userId", "value": "{{userId}}" }]
+            }
+          }
+        },
+        {
+          "name": "Detalhar reserva",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/bookings/{{bookingId}}" }
+        },
+        {
+          "name": "Reagendar reserva",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/bookings/{{bookingId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"start\": \"{{start2}}\",\n  \"end\": \"{{end2}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Cancelar reserva",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/bookings/{{bookingId}}" }
+        },
+        {
+          "name": "Reserva no passado (deve dar 422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 — reserva deve ser no futuro', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": \"{{roomId}}\",\n  \"userId\": \"{{userId}}\",\n  \"start\": \"2020-01-01T10:00:00\",\n  \"end\": \"2020-01-01T11:00:00\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
